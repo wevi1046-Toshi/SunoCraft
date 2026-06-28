@@ -20,6 +20,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "folder", selected: "folder.fill" }} />
         <Label>プロジェクト</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="calendar">
+        <Icon sf={{ default: "calendar", selected: "calendar.badge.clock" }} />
+        <Label>カレンダー</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="xpost">
         <Icon sf={{ default: "arrow.up.circle", selected: "arrow.up.circle.fill" }} />
         <Label>X投稿</Label>
@@ -69,7 +73,7 @@ function ClassicTabLayout() {
             />
           ),
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontFamily: "Inter_500Medium",
         },
       }}
@@ -95,6 +99,18 @@ function ClassicTabLayout() {
               <SymbolView name="folder.fill" tintColor={color} size={22} />
             ) : (
               <Ionicons name="folder" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="calendar"
+        options={{
+          title: "カレンダー",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="calendar" tintColor={color} size={22} />
+            ) : (
+              <Ionicons name="calendar" size={22} color={color} />
             ),
         }}
       />

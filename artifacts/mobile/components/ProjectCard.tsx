@@ -10,12 +10,24 @@ import {
   Dimensions,
 } from "react-native";
 
-import { Project } from "@/contexts/ProjectContext";
+import { Project, ProjectStatus } from "@/contexts/ProjectContext";
 import { useLibrary } from "@/contexts/LibraryContext";
 import { useColors } from "@/hooks/useColors";
 
 const { width: SCREEN_W } = Dimensions.get("window");
 const CARD_W = (SCREEN_W - 48) / 2;
+
+const STATUS_LABELS: Record<ProjectStatus, string> = {
+  drafting: "制作中",
+  published: "公開済",
+  completed: "完了",
+};
+
+const STATUS_COLORS: Record<ProjectStatus, string> = {
+  drafting: "#f59e0b",
+  published: "#22c55e",
+  completed: "#6b7280",
+};
 
 interface ProjectCardProps {
   project: Project;
@@ -33,6 +45,9 @@ export function ProjectCard({ project, onLongPress }: ProjectCardProps) {
   const handlePress = () => {
     router.push(`/project/${project.id}`);
   };
+
+  const statusColor = STATUS_COLORS[project.status ?? "drafting"];
+  const statusLabel = STATUS_LABELS[project.status ?? "drafting"];
 
   return (
     <TouchableOpacity
@@ -60,15 +75,13 @@ export function ProjectCard({ project, onLongPress }: ProjectCardProps) {
             />
           </View>
         )}
+        <View style={[styles.statusBadge, { backgroundColor: statusColor + "dd" }]}>
+          <Text style={styles.statusText}>{statusLabel}</Text>
+        </View>
         <View style={[styles.countBadge, { backgroundColor: "rgba(0,0,0,0.65)" }]}>
           <Ionicons name="images" size={10} color="#fff" />
           <Text style={styles.countText}>{project.imageIds.length}</Text>
         </View>
-        {project.sunoUrl ? (
-          <View style={[styles.sunoBadge, { backgroundColor: colors.primary }]}>
-            <MaterialCommunityIcons name="music-circle" size={10} color="#fff" />
-          </View>
-        ) : null}
       </View>
       <View style={styles.info}>
         <Text
@@ -77,21 +90,44 @@ export function ProjectCard({ project, onLongPress }: ProjectCardProps) {
         >
           {project.name}
         </Text>
-        {project.sunoSongTitle ? (
-          <Text
-            style={[styles.sub, { color: colors.accent }]}
-            numberOfLines={1}
-          >
-            {project.sunoSongTitle}
-          </Text>
-        ) : project.description ? (
-          <Text
-            style={[styles.sub, { color: colors.mutedForeground }]}
-            numberOfLines={1}
-          >
-            {project.description}
-          </Text>
-        ) : null}
+        <View style={styles.metaRow}>
+          {project.sunoSongTitle ? (
+            <Text
+              style={[styles.sub, { color: colors.accent }]}
+              numberOfLines={1}
+            >
+              {project.sunoSongTitle}
+            </Text>
+          ) : project.description ? (
+            <Text
+              style={[styles.sub, { color: colors.mutedForeground }]}
+              numberOfLines={1}
+            >
+              {project.description}
+            </Text>
+          ) : (
+            <Text style={[styles.sub, { color: colors.mutedForeground }]}>
+              メモなし
+            </Text>
+          )}
+        </View>
+        <View style={styles.indicators}>
+          {project.lyrics ? (
+            <View style={[styles.dot, { backgroundColor: colors.primary + "88" }]}>
+              <Text style={styles.dotText}>歌詞</Text>
+            </View>
+          ) : null}
+          {project.hookVideoUri ? (
+            <View style={[styles.dot, { backgroundColor: colors.accent + "88" }]}>
+              <Text style={styles.dotText}>Hook</Text>
+            </View>
+          ) : null}
+          {project.stats.length > 0 ? (
+            <View style={[styles.dot, { backgroundColor: colors.success + "88" }]}>
+              <Text style={styles.dotText}>統計</Text>
+            </View>
+          ) : null}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -118,6 +154,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  statusBadge: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  statusText: {
+    color: "#fff",
+    fontSize: 9,
+    fontFamily: "Inter_700Bold",
+  },
   countBadge: {
     position: "absolute",
     bottom: 6,
@@ -134,23 +183,37 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontFamily: "Inter_600SemiBold",
   },
-  sunoBadge: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    borderRadius: 8,
-    padding: 4,
-  },
   info: {
     padding: 10,
-    gap: 2,
+    gap: 3,
   },
   name: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
   },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
   sub: {
     fontSize: 11,
     fontFamily: "Inter_400Regular",
+    flex: 1,
+  },
+  indicators: {
+    flexDirection: "row",
+    gap: 4,
+    flexWrap: "wrap",
+    marginTop: 2,
+  },
+  dot: {
+    borderRadius: 4,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
+  dotText: {
+    color: "#fff",
+    fontSize: 8,
+    fontFamily: "Inter_600SemiBold",
   },
 });

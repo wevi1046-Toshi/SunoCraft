@@ -1,3 +1,4 @@
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
 import { Image } from "expo-image";
@@ -41,6 +42,7 @@ export default function XPostScreen() {
   const [editTemplateId, setEditTemplateId] = useState<string | null>(null);
   const [templateName, setTemplateName] = useState("");
   const [templateContent, setTemplateContent] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const remaining = CHAR_LIMIT - postText.length;
   const selectedAssets = selectedImageIds
@@ -59,7 +61,14 @@ export default function XPostScreen() {
 
   const handleApplyTemplate = (tpl: XTemplate) => {
     setPostText(tpl.content);
-    setTemplateModalVisible(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const handleCopyTemplate = async (tpl: XTemplate) => {
+    await Clipboard.setStringAsync(tpl.content);
+    setCopiedId(tpl.id);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const handleShare = async () => {
@@ -92,7 +101,7 @@ export default function XPostScreen() {
           );
         }
       }
-    } catch (err) {
+    } catch {
       Alert.alert("エラー", "シェアに失敗しました");
     }
   };
@@ -107,6 +116,13 @@ export default function XPostScreen() {
         `https://twitter.com/intent/tweet?text=${encodeURIComponent(postText)}`
       );
     }
+  };
+
+  const handleCopyText = async () => {
+    if (!postText.trim()) return;
+    await Clipboard.setStringAsync(postText);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert("コピー完了", "投稿文をコピーしました");
   };
 
   const openNewTemplate = () => {
@@ -182,6 +198,15 @@ export default function XPostScreen() {
             textAlignVertical="top"
           />
           <View style={styles.composeFooter}>
+            <TouchableOpacity
+              onPress={handleCopyText}
+              style={[styles.copyTextBtn, { borderColor: colors.border }]}
+            >
+              <Ionicons name="copy-outline" size={14} color={colors.mutedForeground} />
+              <Text style={[styles.copyTextBtnText, { color: colors.mutedForeground }]}>
+                コピー
+              </Text>
+            </TouchableOpacity>
             <Text
               style={[
                 styles.charCount,
@@ -269,55 +294,87 @@ export default function XPostScreen() {
           <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
             テンプレート
           </Text>
-          {templates.map((tpl) => (
-            <View
-              key={tpl.id}
-              style={[
-                styles.templateCard,
-                {
-                  backgroundColor: colors.card,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <TouchableOpacity
-                style={styles.templateMain}
-                onPress={() => handleApplyTemplate(tpl)}
+          {templates.map((tpl) => {
+            const isCopied = copiedId === tpl.id;
+            return (
+              <View
+                key={tpl.id}
+                style={[
+                  styles.templateCard,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.border,
+                  },
+                ]}
               >
-                <View style={styles.templateHeader}>
+                <View style={styles.templateMain}>
+                  <View style={styles.templateHeader}>
+                    <Text
+                      style={[styles.templateName, { color: colors.foreground }]}
+                    >
+                      {tpl.name}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => openEditTemplate(tpl)}
+                      style={styles.templateEditBtn}
+                    >
+                      <Ionicons
+                        name="pencil"
+                        size={13}
+                        color={colors.mutedForeground}
+                      />
+                    </TouchableOpacity>
+                  </View>
                   <Text
-                    style={[styles.templateName, { color: colors.foreground }]}
+                    style={[styles.templateContent, { color: colors.mutedForeground }]}
+                    numberOfLines={2}
                   >
-                    {tpl.name}
+                    {tpl.content}
                   </Text>
+                </View>
+                <View style={[styles.templateActions, { borderTopColor: colors.border }]}>
                   <TouchableOpacity
-                    onPress={() => openEditTemplate(tpl)}
-                    style={styles.templateEditBtn}
+                    style={[
+                      styles.templateActionBtn,
+                      {
+                        backgroundColor: isCopied
+                          ? colors.success + "22"
+                          : colors.secondary,
+                        borderRightColor: colors.border,
+                      },
+                    ]}
+                    onPress={() => handleCopyTemplate(tpl)}
                   >
                     <Ionicons
-                      name="pencil"
-                      size={13}
-                      color={colors.mutedForeground}
+                      name={isCopied ? "checkmark" : "copy-outline"}
+                      size={14}
+                      color={isCopied ? colors.success : colors.mutedForeground}
                     />
+                    <Text
+                      style={[
+                        styles.templateActionText,
+                        { color: isCopied ? colors.success : colors.mutedForeground },
+                      ]}
+                    >
+                      {isCopied ? "コピー済" : "コピー"}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.templateActionBtn,
+                      { backgroundColor: colors.primary + "22" },
+                    ]}
+                    onPress={() => handleApplyTemplate(tpl)}
+                  >
+                    <Ionicons name="create-outline" size={14} color={colors.primary} />
+                    <Text style={[styles.templateActionText, { color: colors.primary }]}>
+                      入力欄に適用
+                    </Text>
                   </TouchableOpacity>
                 </View>
-                <Text
-                  style={[styles.templateContent, { color: colors.mutedForeground }]}
-                  numberOfLines={2}
-                >
-                  {tpl.content}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.applyBtn, { backgroundColor: colors.primary + "22", borderColor: colors.primary }]}
-                onPress={() => handleApplyTemplate(tpl)}
-              >
-                <Text style={[styles.applyBtnText, { color: colors.primary }]}>
-                  適用
-                </Text>
-              </TouchableOpacity>
-            </View>
-          ))}
+              </View>
+            );
+          })}
         </View>
       </ScrollView>
 
@@ -475,7 +532,7 @@ export default function XPostScreen() {
             ]}
             textAlignVertical="top"
           />
-          <View style={styles.templateActions}>
+          <View style={styles.templateFormActions}>
             {editTemplateId && (
               <TouchableOpacity
                 onPress={() => {
@@ -519,9 +576,7 @@ export default function XPostScreen() {
 const PICKER_CELL = (SCREEN_W - 32) / 4;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -563,8 +618,23 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   composeFooter: {
-    alignItems: "flex-end",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginTop: 8,
+  },
+  copyTextBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  copyTextBtnText: {
+    fontSize: 11,
+    fontFamily: "Inter_500Medium",
   },
   charCount: {
     fontSize: 13,
@@ -652,14 +722,20 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     lineHeight: 18,
   },
-  applyBtn: {
-    borderTopWidth: 1,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderRadius: 0,
+  templateActions: {
+    flexDirection: "row",
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  applyBtnText: {
-    fontSize: 13,
+  templateActionBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+  },
+  templateActionText: {
+    fontSize: 12,
     fontFamily: "Inter_600SemiBold",
   },
   postBar: {
@@ -766,26 +842,25 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    minHeight: 100,
+    minHeight: 120,
   },
-  templateActions: {
+  templateFormActions: {
     flexDirection: "row",
     gap: 10,
     marginTop: 16,
   },
   deleteBtn: {
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
     paddingHorizontal: 14,
-    paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   cancelBtn: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    paddingVertical: 12,
+    paddingVertical: 13,
     alignItems: "center",
   },
   cancelBtnText: {
@@ -794,8 +869,8 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     flex: 1,
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderRadius: 10,
+    paddingVertical: 13,
     alignItems: "center",
   },
   saveBtnText: {
