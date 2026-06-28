@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SunoCraft スプラッシュ: 紫系背景 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/black" />
+    <!-- アイコンを中央に表示する場合はここに追加 -->
+</layer-list>

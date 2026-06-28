@@ -1,0 +1,115 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'flutter-mobile/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'flutter-mobile/**'
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build type'
+        required: true
+        default: 'release'
+        type: choice
+        options:
+          - release
+          - debug
+
+jobs:
+  build-apk:
+    name: Build Flutter APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v4
+
+      - name: Java 17 セットアップ
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Flutter SDK セットアップ
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.0'
+          channel: 'stable'
+          cache: true
+
+      - name: flutter pub get
+        working-directory: flutter-mobile
+        run: flutter pub get
+
+      - name: コード解析
+        working-directory: flutter-mobile
+        run: flutter analyze --no-fatal-infos
+        continue-on-error: true
+
+      - name: APK ビルド (Debug)
+        if: ${{ github.event.inputs.build_type == 'debug' || github.event_name != 'workflow_dispatch' }}
+        working-directory: flutter-mobile
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: APK ビルド (Release)
+        if: ${{ github.event.inputs.build_type == 'release' || github.event_name != 'workflow_dispatch' }}
+        working-directory: flutter-mobile
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: APK アップロード (Debug)
+        if: ${{ github.event.inputs.build_type == 'debug' || github.event_name != 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: suno-craft-debug-apk
+          path: flutter-mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+
+      - name: APK アップロード (Release)
+        if: ${{ github.event.inputs.build_type == 'release' || github.event_name != 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: suno-craft-release-apk
+          path: flutter-mobile/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+  build-aab:
+    name: Build Android App Bundle (Google Play用)
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v4
+
+      - name: Java 17 セットアップ
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Flutter SDK セットアップ
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.0'
+          channel: 'stable'
+          cache: true
+
+      - name: flutter pub get
+        working-directory: flutter-mobile
+        run: flutter pub get
+
+      - name: AAB ビルド
+        working-directory: flutter-mobile
+        run: flutter build appbundle --release
+
+      - name: AAB アップロード
+        uses: actions/upload-artifact@v4
+        with:
+          name: suno-craft-aab
+          path: flutter-mobile/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
